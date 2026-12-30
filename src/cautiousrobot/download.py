@@ -220,9 +220,7 @@ def is_url_missing_or_invalid(url):
         return True
     if not url:
         return True
-    if str(url).lower().strip() in ['nan', 'none', 'null', '']:
-        return True
-    return False
+    return str(url).lower().strip() in ['nan', 'none', 'null', '']
 
 
 def handle_download_skip(log_errors, i, image_name, url, error_code, error_log_filepath):
