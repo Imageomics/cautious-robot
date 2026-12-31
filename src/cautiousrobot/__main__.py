@@ -12,10 +12,12 @@ import sys
 
 import pandas as pd
 from sumbuddy import get_checksums
+from sumbuddy.exceptions import NoFilesAfterFilteringError, NotADirectoryError
 
 from cautiousrobot.__about__ import __version__
 from cautiousrobot.buddy_check import BuddyCheck
 from cautiousrobot.download import download_images
+from cautiousrobot.exceptions import EmptyDataFrameError, MissingColumnsError
 from cautiousrobot.utils import check_existing_images, process_csv
 
 
@@ -116,7 +118,7 @@ def process_checksums(img_dir, metadata_path, args, source_df):
         print(f"There are {checksum_df.shape[0]} files in {img_dir}. Based on {args.input_file}, there should be {expected_num_imgs} images.")
         
         return checksum_df, expected_num_imgs
-    except Exception as e:
+    except (OSError, ValueError, NotADirectoryError, NoFilesAfterFilteringError) as e:
         print(f"checksum calculation of downloaded images was unsuccessful due to {e}.")
         print(f"you can get checksums for the images downloaded to {img_dir} by running sum-buddy directly.")
         return None, None
@@ -141,7 +143,7 @@ def verify_downloads(args, source_df, checksum_df, filename_col, metadata_path, 
             print(f"See {metadata_path}_missing.csv for missing image info and check logs.")
         else:
             print(f"Buddy check successful. All {expected_num_imgs} expected images accounted for.")
-    except Exception as e:
+    except (EmptyDataFrameError, KeyError, OSError, ValueError) as e:
         print(f"Verification of download failed due to {type(e).__name__}: {e}.")
         print("'BuddyCheck.validate_download' can be run directly on DataFrames of the source and checksum CSVs after correcting for this error.")
 
@@ -157,8 +159,8 @@ def main():
     expected_cols, subfolders = setup_expected_columns(args)
     try:
         data_df = process_csv(csv_path, expected_cols)
-    except Exception as missing_cols:
-        sys.exit(f"{missing_cols} Please adjust inputs and try again.")
+    except (MissingColumnsError, OSError, ValueError) as e:
+        sys.exit(f"{e} Please adjust inputs and try again.")
 
     # Validate data and handle missing filenames
     filename_col = expected_cols["filename_col"]

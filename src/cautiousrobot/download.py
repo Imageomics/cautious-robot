@@ -68,7 +68,7 @@ def get_content_type_from_url(url):
         content_type = response.headers.get('content-type', '')
         # Split off parameters like '; charset=utf-8'
         return content_type.split(';')[0].strip() if content_type else None
-    except Exception:
+    except (requests.RequestException, ValueError):
         return None
 
 
@@ -273,7 +273,7 @@ def download_single_image(url, image_name, image_dir_path, log_data, log_errors,
     while redo and attempts_remaining > 0:
         try:
             response = requests.get(url, stream=True)
-        except Exception as e:
+        except (requests.RequestException, ValueError) as e:
             redo = True
             attempts_remaining -= 1
             if attempts_remaining <= 0:

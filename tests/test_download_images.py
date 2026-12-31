@@ -18,6 +18,7 @@ from cautiousrobot.download import (
     extract_extension_from_url,
     resolve_filename_with_extension,
 )
+from cautiousrobot.exceptions import MissingColumnsError
 
 TESTDATA_DIR = os.path.join(os.path.dirname(__file__), 'testdata')
 
@@ -374,12 +375,12 @@ class TestMainFunction(unittest.TestCase):
         mock_args.subdir_col = None
         mock_parse_args.return_value = mock_args
 
-        mock_process_csv.side_effect = Exception("Missing required columns")
+        mock_process_csv.side_effect = MissingColumnsError("test.csv", ["url_col"], ["url_col"])
         
         with self.assertRaises(SystemExit) as cm:
             main()
         
-        self.assertEqual(cm.exception.code, "Missing required columns Please adjust inputs and try again.")
+        self.assertIn("is missing column(s)", cm.exception.code)
 
     @patch('cautiousrobot.__main__.parse_args')
     @patch('cautiousrobot.__main__.process_csv')
