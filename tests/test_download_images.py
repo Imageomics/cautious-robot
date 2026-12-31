@@ -1,16 +1,24 @@
-import unittest
-from unittest.mock import patch, MagicMock
-import pandas as pd
-import numpy as np
 import os
 import shutil
 import tempfile
-from io import BytesIO
-import requests
-from cautiousrobot.download import download_images, extract_extension_from_filename, extract_extension_from_url, resolve_filename_with_extension
-from cautiousrobot.__main__ import main
-from http.server import HTTPServer, SimpleHTTPRequestHandler
 import threading
+import unittest
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+from io import BytesIO
+from unittest.mock import MagicMock, patch
+
+import numpy as np
+import pandas as pd
+import requests
+
+from cautiousrobot.__main__ import main
+from cautiousrobot.download import (
+    download_images,
+    extract_extension_from_filename,
+    extract_extension_from_url,
+    resolve_filename_with_extension,
+)
+from cautiousrobot.exceptions import MissingColumnsError
 
 TESTDATA_DIR = os.path.join(os.path.dirname(__file__), 'testdata')
 
@@ -367,12 +375,12 @@ class TestMainFunction(unittest.TestCase):
         mock_args.subdir_col = None
         mock_parse_args.return_value = mock_args
 
-        mock_process_csv.side_effect = Exception("Missing required columns")
+        mock_process_csv.side_effect = MissingColumnsError("test.csv", ["url_col"], ["url_col"])
         
         with self.assertRaises(SystemExit) as cm:
             main()
         
-        self.assertEqual(cm.exception.code, "Missing required columns Please adjust inputs and try again.")
+        self.assertIn("is missing column(s)", cm.exception.code)
 
     @patch('cautiousrobot.__main__.parse_args')
     @patch('cautiousrobot.__main__.process_csv')

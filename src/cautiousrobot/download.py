@@ -1,15 +1,17 @@
 # Download functionality for cautious-robot
 # Contains helper functions for downloading images from CSV data
 
-import requests
-import shutil
-import os
-import time
 import mimetypes
-import pandas as pd
+import os
+import shutil
+import time
 from urllib.parse import urlparse
+
+import pandas as pd
+import requests
 from tqdm import tqdm
-from cautiousrobot.utils import log_response, update_log, downsample_and_save_image
+
+from cautiousrobot.utils import downsample_and_save_image, log_response, update_log
 
 # Constants
 # 403 (Forbidden) is included here because some APIs appear use it to signal rate limiting.
@@ -66,7 +68,7 @@ def get_content_type_from_url(url):
         content_type = response.headers.get('content-type', '')
         # Split off parameters like '; charset=utf-8'
         return content_type.split(';')[0].strip() if content_type else None
-    except Exception:
+    except (requests.RequestException, ValueError):
         return None
 
 
@@ -218,9 +220,7 @@ def is_url_missing_or_invalid(url):
         return True
     if not url:
         return True
-    if str(url).lower().strip() in ['nan', 'none', 'null', '']:
-        return True
-    return False
+    return str(url).lower().strip() in ['nan', 'none', 'null', '']
 
 
 def handle_download_skip(log_errors, i, image_name, url, error_code, error_log_filepath):
@@ -273,7 +273,7 @@ def download_single_image(url, image_name, image_dir_path, log_data, log_errors,
     while redo and attempts_remaining > 0:
         try:
             response = requests.get(url, stream=True)
-        except Exception as e:
+        except (requests.RequestException, ValueError) as e:
             redo = True
             attempts_remaining -= 1
             if attempts_remaining <= 0:
